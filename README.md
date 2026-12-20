@@ -318,4 +318,4 @@ MIT
 
 ## Citation
 
-J.G. Vitillo, isosteric_enthalpy, https://github.com/jennygvitillo/isosteric_enthalpy (2026).
+J.G. Vitillo, isosteric_enthalpy, Zenodo, DOI: https://doi.org/10.5281/zenodo.25460485 (2026).
