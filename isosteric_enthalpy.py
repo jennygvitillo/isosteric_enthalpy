@@ -24,14 +24,15 @@ Key Features:
 - Reads your isotherms from an Excel (.xlsx) or text (.csv) file; isotherms can have
   different numbers of points and different pressure ranges
 - Free choice of units for pressure, loading (amount adsorbed) and temperature
-- Seven ways to obtain p at constant loading on each isotherm (interpolation or model fit):
-  PCHIP, linear, GAB (water only), single-site Langmuir, dual-site Langmuir (DSL),
-  and the "global" versions of Langmuir and DSL fitted to all isotherms at once
+- Nine ways to obtain p at constant loading on each isotherm (interpolation or model fit):
+  PCHIP, linear, GAB (water only), single-site Langmuir, dual-site Langmuir (DSL), Langmuir and
+  DSL with saturation capacities shared by all isotherms, and "global" Langmuir and DSL with
+  temperature-dependent affinity, fitted to all isotherms at once
 - Step-by-step checks: raw data, quality of each interpolation/fit (residuals or
   leave-one-out test), loading range actually used, interpolated isosteres, Clausius–Clapeyron
   straight lines with R², final result with standard errors
 - Automatic comparison of ALL methods in one figure (useful for the Supporting Information)
-- Langmuir and dual-site Langmuir parameters (nsat, b, −ΔG, −ΔS, −ΔH for each site) in four
+- Langmuir and dual-site Langmuir parameters (nsat, b, −ΔG, −ΔS, −ΔH for each site) in six
   variants, in a table ready for the Supporting Information, plus van 't Hoff plot
 - Comparison with the enthalpy of vaporization (water, temperature dependent) or with a
   reference phase-change enthalpy of other common gases (CO2, N2, O2, Ar, CH4, H2), or your own
@@ -218,7 +219,7 @@ T_REFERENCE_H2O    water only: temperature at which the enthalpy of vaporization
 COMPARE_METHODS    True = −ΔH_st is also calculated with all the other methods and compared
 R2_MIN_FOR_COMPARISON_PLOT   models whose fit to the isotherms is worse than this are not drawn
                    in the comparison figure (they stay in the table)
-LANGMUIR_SI_PARAMETERS   True = Langmuir/DSL parameters are always calculated (4 sets), whatever METHOD
+LANGMUIR_SI_PARAMETERS   True = Langmuir/DSL parameters are always calculated (6 sets), whatever METHOD
 SAVE_EXCEL         True = save the Excel file with all the steps
 SHOW_PLOTS         True = open each figure in a window; False = only save the PNG files
 
@@ -237,11 +238,21 @@ All methods work on ln p as a function of loading n, isotherm by isotherm.
                        n = nsat·b·p / (1 + b·p)
   "dsl"              dual-site Langmuir, fitted to each isotherm:
                        n = nsat,1·b1·p/(1 + b1·p) + nsat,2·b2·p/(1 + b2·p)
-  "langmuir_global"  single-site Langmuir fitted to ALL isotherms at once, with nsat common to
-  "dsl_global"       all temperatures and b_i(T) = exp(ΔS_i/R) · exp(−ΔH_i/(R·T)) / p0  (p0 = 1 bar).
+  "langmuir_shared_nsat", "dsl_shared_nsat"
+                     the same models fitted to ALL isotherms at once (one simultaneous fit), with
+                     nsat common to all temperatures and b free at each temperature. No assumption
+                     on how b depends on T: the van 't Hoff plot of the b (figure 7) is then an
+                     independent check. Parameters: 1 + 1 per isotherm (Langmuir), 2 + 2 per isotherm (DSL).
+  "langmuir_global", "dsl_global"
+                     the same models fitted to ALL isotherms at once, with nsat common to all
+                     temperatures and b_i(T) = exp(ΔS_i/R) · exp(−ΔH_i/(R·T)) / p0  (p0 = 1 bar).
                      ΔH_i and ΔS_i are the enthalpy and entropy of adsorption of site i (both
-                     negative). The isotherms are forced to be consistent with each other, so the
-                     isosteres are well aligned; the result depends more on the model.
+                     negative). Parameters: 3 (Langmuir) or 6 (DSL) in all. The isotherms are forced
+                     to be consistent with each other, so the isosteres are well aligned; the result
+                     depends more on the model.
+From the least to the most constrained: "dsl" (everything free for each isotherm), "dsl" with
+FIX_NSAT_FROM_GLOBAL_FIT = True (nsat from the global fit, then fixed), "dsl_shared_nsat",
+"dsl_global". The same holds for the single-site Langmuir.
 Langmuir-type models (Langmuir and DSL) describe type I isotherms (zeolites, MOFs, activated
 carbons, silica gel at low loading, ...). They cannot describe the upturn of type II/III
 isotherms at high relative pressure: if R² of the fit is low, prefer pchip (or gab for water).
@@ -293,14 +304,15 @@ Everything is saved in the folder of the input file:
      fit_parameters           fitted parameters of each isotherm, with standard errors, R², RMSE
                               (only for fitted methods)
      langmuir_table           Langmuir/DSL parameters of the chosen METHOD, one column per temperature
-     global_fit_errors        global Langmuir/DSL fit: −ΔH, −ΔS, nsat with standard errors
+     langmuir_fit_errors      Langmuir/DSL fits on all isotherms: nsat, −ΔH, −ΔS with standard errors
+                              (global fit; or shared-nsat fit with −ΔH, −ΔS from van 't Hoff)
      isosteres                pressure read on each isotherm at each loading (the table usually
                               made by hand)
      clausius_clapeyron       for each loading: slope, intercept and R² of ln p vs 1/T
      results                  −ΔH_st vs loading, with standard error, also in kJ/kg and minus the
                               reference enthalpy (when available)
      method_comparison        −ΔH_st vs loading obtained with every method
-     SI_langmuir_parameters   four sets of Langmuir/DSL parameters (see below)
+     SI_langmuir_parameters   six sets of Langmuir/DSL parameters (see below)
      vant_Hoff_points         ln(b·p0) vs 1000/T for each site, to redraw the van 't Hoff plot
   <input name>_figures\\    PNG figures:
      1_raw_data               isotherms as read (linear and logarithmic pressure axis)
@@ -319,13 +331,16 @@ Langmuir/DSL parameters for the Supporting Information (sheet SI_langmuir_parame
   A. DSL, global fit: nsat,i, ΔS_i, ΔH_i common to all temperatures (6 parameters)
   B. DSL, nsat,i fixed from fit A; b_i fitted for each temperature; ΔH_i and ΔS_i from the
      van 't Hoff straight line  ln(b_i·p0) = ΔS_i/R − ΔH_i/(R·T)
-  C. single-site Langmuir, global fit (as A)
-  D. single-site Langmuir, nsat fixed from C; van 't Hoff (as B)
+  C. DSL, nsat,i shared by all isotherms in one simultaneous fit, b_i free at each temperature;
+     ΔH_i and ΔS_i from the van 't Hoff straight line (as B)
+  D, E, F. single-site Langmuir, as A, B, C
   For every temperature also b_i (1/bar) and −ΔG_i = R·T·ln(b_i·p0) are given.
   Notes: a single isotherm only determines b_i, i.e. ΔG_i = ΔH_i − T·ΔS_i; ΔH_i and ΔS_i
-  separately need two or more temperatures (A–D). The standard errors of B and D come from the
-  van 't Hoff regression only and do NOT include the uncertainty of the fixed nsat: they are
-  smaller than those of A and C, which are more realistic.
+  separately need two or more temperatures (A–F). The standard errors of ΔH_i and ΔS_i in B, C,
+  E and F come from the van 't Hoff regression only and do NOT include the uncertainty of nsat:
+  they are smaller than those of A and D, which are more realistic.
+  Figure 7 shows the b of B/E (circles) and C/F (squares) with their van 't Hoff lines, and the
+  global fit A/D (dashed): if the points lie on the lines, the model is consistent across T.
 
 
 Limits of the method (good to know):
@@ -349,8 +364,16 @@ Troubleshooting:
   outlier: look at figures 1 and 2, use EXCLUDE or restrict LOADING_MIN / LOADING_MAX.
 - A model gives a constant or strange −ΔH_st: check R² of the fit in figure 6 (legend); a wrong
   model can give perfectly aligned isosteres and a wrong enthalpy.
-- The global Langmuir/DSL fit can take up to about one minute on data that it does not describe
-  well: the message "(global ... fit in progress...)" means it is still working.
+- The Langmuir/DSL fits on all isotherms can take one or two minutes on data that they do not
+  describe well: the message "(... fit in progress...)" means the script is still working.
+
+
+Version history:
+----------------
+1.0.0  first public release
+1.1.0  added "langmuir_shared_nsat" and "dsl_shared_nsat" (saturation capacities shared by all
+       isotherms in one simultaneous fit, b free at each temperature); SI parameter sets C and F;
+       Excel sheet "global_fit_errors" renamed "langmuir_fit_errors"
 
 
 Author:
@@ -365,7 +388,7 @@ MIT
 
 Citation:
 ---------
-J.G. Vitillo, isosteric_enthalpy, https://github.com/jennygvitillo/isosteric_enthalpy, DOI: 10.5281/zenodo.25460485 (2026).
+Jenny G. Vitillo, isosteric_enthalpy, https://github.com/jennygvitillo/isosteric_enthalpy, DOI: https://doi.org/10.5281/zenodo.25460485 (2026).
 
 """
 
@@ -391,7 +414,8 @@ CUSTOM_ADSORBATE = dict(   # used only if ADSORBATE = "custom"
 )
 
 # How p at constant loading is obtained on each isotherm (see "Methods" at the top):
-#   "pchip", "linear", "gab" (water only), "langmuir", "dsl", "langmuir_global", "dsl_global"
+#   "pchip", "linear", "gab" (water only), "langmuir", "dsl",
+#   "langmuir_shared_nsat", "dsl_shared_nsat", "langmuir_global", "dsl_global"
 METHOD = "pchip"
 FIX_NSAT_FROM_GLOBAL_FIT = False   # only for "langmuir" and "dsl"
 
@@ -407,7 +431,7 @@ T_REFERENCE_H2O = None     # water only: T for ΔvapH (same unit as TEMPERATURE_
 
 COMPARE_METHODS = True              # compare −ΔH_st obtained with all methods (figure 6)
 R2_MIN_FOR_COMPARISON_PLOT = 0.95   # models with worse fits are not drawn in figure 6
-LANGMUIR_SI_PARAMETERS = True       # always calculate the 4 sets of Langmuir/DSL parameters
+LANGMUIR_SI_PARAMETERS = True       # always calculate the 6 sets of Langmuir/DSL parameters
 
 SAVE_EXCEL = True          # save all the steps in an Excel file
 SHOW_PLOTS = True          # False = do not open the figures, only save them as PNG
@@ -450,9 +474,11 @@ REFERENCE_ENTHALPIES = {
 PRESSURE_TO_BAR = {"pa": 1e-5, "kpa": 1e-2, "mpa": 10.0, "mbar": 1e-3, "hpa": 1e-3, "bar": 1.0,
                    "torr": 1.01325/760, "mmhg": 1.01325/760, "atm": 1.01325, "psi": 0.0689476}
 
-METHODS = ("pchip", "linear", "gab", "langmuir", "dsl", "langmuir_global", "dsl_global")
-LANGMUIR_FAMILY = {"langmuir": 1, "dsl": 2, "langmuir_global": 1, "dsl_global": 2}
-FITTED = ("gab", "langmuir", "dsl", "langmuir_global", "dsl_global")   # do not pass through the points
+METHODS = ("pchip", "linear", "gab", "langmuir", "dsl", "langmuir_shared_nsat", "dsl_shared_nsat",
+           "langmuir_global", "dsl_global")
+LANGMUIR_FAMILY = {"langmuir": 1, "dsl": 2, "langmuir_shared_nsat": 1, "dsl_shared_nsat": 2,
+                   "langmuir_global": 1, "dsl_global": 2}
+FITTED = ("gab",) + tuple(LANGMUIR_FAMILY)   # methods that do not pass exactly through the points
 
 FIGURE_NAMES = {1: "1_raw_data", 2: "2_fit_check", 3: "3_loading_range", 4: "4_isosteres",
                 5: "5_isosteric_enthalpy", 6: "6_method_comparison", 7: "7_vant_Hoff"}
@@ -752,19 +778,94 @@ def _fit_langmuir_global(data, temps, sites):
     return g
 
 
+_SHARED_CACHE = {}
+
+
+def fit_langmuir_shared_nsat(data, temps, sites):
+    """Simultaneous fit (computed once for the same data and number of sites)."""
+    key = (sites, tuple(temps), pd.util.hash_pandas_object(data[["T_K", "p_bar", "n"]], index=False).sum())
+    if key not in _SHARED_CACHE:
+        print(f"   ({'single-site Langmuir' if sites == 1 else 'dual-site Langmuir'} fit with shared nsat in progress...)")
+        _SHARED_CACHE[key] = _fit_langmuir_shared_nsat(data, temps, sites)
+    return _SHARED_CACHE[key]
+
+
+def _fit_langmuir_shared_nsat(data, temps, sites):
+    """Simultaneous fit of all isotherms: nsat_i common to all T, b_i free at each T
+       (no assumption on how b depends on T). Parameters: sites + sites·(number of T).
+       Returns dict with nsat, nsat_err (arrays, one per site) and b, b_err (arrays T x site, 1/bar)."""
+    nT = len(temps)
+    p, n = data.p_bar.to_numpy(float), data.n.to_numpy(float)
+    idx = np.array([temps.index(float(T)) for T in data.T_K])
+
+    def model(th):
+        q = th[:sites]
+        b = np.exp(th[sites:].reshape(nT, sites))[idx]          # one row per data point
+        return (q*b*p[:, None]/(1 + b*p[:, None])).sum(axis=1)
+
+    starts = []
+    try:                                         # 1. from the global (Arrhenius) fit
+        g = fit_langmuir_global(data, temps, sites)
+        q0 = [s["nsat"] for s in g["sites"]]
+        starts.append(np.r_[q0, np.log([[g["b"](T, i) for i in range(sites)] for T in temps]).ravel()])
+    except Exception:
+        pass
+    try:                                         # 2. from the free fits of the single isotherms
+        single = [fit_langmuir_one_T(data[data.T_K == T].n.to_numpy(), data[data.T_K == T].p_bar.to_numpy(), sites)
+                  for T in temps]
+        q0 = np.median([s[0] for s in single], axis=0)
+        starts.append(np.r_[q0, np.log([s[1] for s in single]).ravel()])
+    except Exception:
+        pass
+    if not starts:
+        raise RuntimeError("no starting values for the shared-nsat fit")
+    lo = np.r_[[0]*sites, [-60]*(sites*nT)]
+    hi = np.r_[[100*n.max()]*sites, [60]*(sites*nT)]
+    best = None
+    for th0 in starts:
+        try:
+            r = least_squares(lambda th: model(th) - n, np.clip(th0, lo + 1e-9, hi - 1e-9),
+                              bounds=(lo, hi), x_scale="jac", max_nfev=5000)
+        except Exception:
+            continue
+        if best is None or r.cost < best.cost:
+            best = r
+    if best is None:
+        raise RuntimeError("shared-nsat Langmuir fit failed")
+    th = best.x
+    s2 = 2*best.cost/max(len(n) - len(th), 1)
+    try:
+        err = np.sqrt(np.abs(np.diag(np.linalg.inv(best.jac.T @ best.jac)*s2)))
+    except np.linalg.LinAlgError:
+        err = np.full(len(th), np.nan)
+    q, eq = th[:sites], err[:sites]
+    lb, elb = th[sites:].reshape(nT, sites), err[sites:].reshape(nT, sites)
+    order = np.argsort(-lb.mean(axis=0))          # site 1 = higher affinity (on average)
+    b = np.exp(lb[:, order])
+    return dict(kind="shared", nsat=q[order], nsat_err=eq[order], b=b, b_err=b*elb[:, order], temps=list(temps))
+
+
 def make_models(data, temps, method, nsat_from_global=False):
     """For each T: f(n) -> p [bar]. Returns models, parameters (one dict per T), descriptions, global fit."""
     models, params, descr = {}, [], {}
     if method in LANGMUIR_FAMILY:
         k = LANGMUIR_FAMILY[method]
         is_global = method.endswith("_global")
-        g = fit_langmuir_global(data, temps, k) if (is_global or nsat_from_global) else None
+        is_shared = method.endswith("_shared_nsat")
+        if is_shared:
+            g = fit_langmuir_shared_nsat(data, temps, k)
+        else:
+            g = fit_langmuir_global(data, temps, k) if (is_global or nsat_from_global) else None
         name = {1: "single-site Langmuir  n = nsat·b·p/(1+b·p)",
                 2: "dual-site Langmuir  n = nsat,1·b1·p/(1+b1·p) + nsat,2·b2·p/(1+b2·p)"}[k]
-        for T in temps:
+        for j, T in enumerate(temps):
             d = data[data.T_K == T]
             n, p = d.n.to_numpy(), d.p_bar.to_numpy()
-            if is_global:
+            if is_shared:
+                qs, eq = g["nsat"], g["nsat_err"]
+                bs, eb = g["b"][j], g["b_err"][j]
+                descr[T] = name + "  — simultaneous fit of all isotherms: nsat common, b free at each T"
+            elif is_global:
                 qs = np.array([s["nsat"] for s in g["sites"]])
                 eq = np.array([s["nsat_err"] for s in g["sites"]])
                 bs = np.array([g["b"](T, i) for i in range(k)])
@@ -805,6 +906,10 @@ def site_rows(i, nsat, nsat_err=None):
 def langmuir_table(method, params, g):
     """Paper-style table: rows = parameters, columns = temperatures."""
     k = LANGMUIR_FAMILY[method]
+    vh = None
+    if method.endswith("_shared_nsat") and len(params) >= 2:
+        vh = vant_hoff([par["T_K"] for par in params],
+                       [[par[f"b{i}_1/bar"] for i in range(1, k + 1)] for par in params])
     cols = {}
     for par in params:
         T = par["T_K"]; c = {}
@@ -818,6 +923,9 @@ def langmuir_table(method, params, g):
                 s = g["sites"][i - 1]
                 c[f"−ΔS{i} (J/mol·K)"] = -s["S"]
                 c[f"−ΔH{i} (kJ/mol)"] = -s["H"]/1000
+            if vh is not None:
+                c[f"−ΔS{i} (J/mol·K), van 't Hoff"] = -vh[i - 1]["S"]
+                c[f"−ΔH{i} (kJ/mol), van 't Hoff"] = -vh[i - 1]["H"]/1000
         c["R² fit"] = par["R2"]
         cols[T_label(T)] = c
     tab = pd.DataFrame(cols)
@@ -832,6 +940,19 @@ def global_errors_table(g):
             rows[key] = ve
         rows[f"−ΔS{i} (J/mol·K)"] = (-s["S"], s["S_err"])
         rows[f"−ΔH{i} (kJ/mol)"] = (-s["H"]/1000, s["H_err"]/1000)
+    return pd.DataFrame(rows, index=["value", "standard error"]).T
+
+
+def shared_errors_table(g):
+    """Shared-nsat fit: nsat with standard errors, and ΔH, ΔS from the van 't Hoff line of the b."""
+    vh = vant_hoff(g["temps"], list(g["b"])) if len(g["temps"]) >= 2 else None
+    rows = {}
+    for i in range(len(g["nsat"])):
+        for key, ve in site_rows(i + 1, g["nsat"][i], g["nsat_err"][i]).items():
+            rows[key] = ve
+        if vh is not None:
+            rows[f"−ΔS{i+1} (J/mol·K), van 't Hoff"] = (-vh[i]["S"], vh[i]["S_err"])
+            rows[f"−ΔH{i+1} (kJ/mol), van 't Hoff"] = (-vh[i]["H"]/1000, vh[i]["H_err"]/1000)
     return pd.DataFrame(rows, index=["value", "standard error"]).T
 
 
@@ -867,11 +988,20 @@ def vant_hoff(temps, bs_per_T):
 
 
 def langmuir_SI_set(data, temps, k, kind):
-    """One set of Langmuir/DSL parameters (kind = 'global' or 'vant_hoff'): table + b for each T."""
-    g = fit_langmuir_global(data, temps, k)
-    qs = np.array([s["nsat"] for s in g["sites"]])
-    eq = np.array([s["nsat_err"] for s in g["sites"]])
-    if kind == "global":
+    """One set of Langmuir/DSL parameters: table + b for each T.
+       kind = 'global' (Arrhenius global fit), 'vant_hoff' (nsat fixed from the global fit, b at each T)
+       or 'shared' (simultaneous fit with shared nsat, b free at each T); the last two use van 't Hoff."""
+    if kind == "shared":
+        g = fit_langmuir_shared_nsat(data, temps, k)
+        qs, eq = g["nsat"], g["nsat_err"]
+    else:
+        g = fit_langmuir_global(data, temps, k)
+        qs = np.array([s["nsat"] for s in g["sites"]])
+        eq = np.array([s["nsat_err"] for s in g["sites"]])
+    if kind == "shared":
+        bs_T = list(g["b"])
+        vh = HS = vant_hoff(temps, bs_T)
+    elif kind == "global":
         bs_T = [np.array([g["b"](T, i) for i in range(k)]) for T in temps]
         HS = [dict(H=s["H"], H_err=s["H_err"], S=s["S"], S_err=s["S_err"]) for s in g["sites"]]
         vh = None
@@ -999,7 +1129,7 @@ lang_tab = glob_err_tab = None
 if METHOD in LANGMUIR_FAMILY:
     lang_tab = langmuir_table(METHOD, params, GLOBAL)
     if GLOBAL is not None:
-        glob_err_tab = global_errors_table(GLOBAL)
+        glob_err_tab = shared_errors_table(GLOBAL) if GLOBAL.get("kind") == "shared" else global_errors_table(GLOBAL)
 for T in TEMPS:
     d = data[data.T_K == T]
     n, p = d.n.to_numpy(), d.p_bar.to_numpy()
@@ -1044,9 +1174,12 @@ if lang_tab is not None:
     print("Langmuir parameters as a table (p0 = 1 bar; site 1 = higher affinity):")
     show(lang_tab)
     if glob_err_tab is not None:
-        print(f"Global fit (T_ref = {T_label(GLOBAL['T_ref'])}): values and standard errors")
+        if GLOBAL.get("kind") == "shared":
+            print("Simultaneous fit with shared nsat: nsat ± standard error; ΔH, ΔS from van 't Hoff of the b")
+        else:
+            print(f"Global fit (T_ref = {T_label(GLOBAL['T_ref'])}): values and standard errors")
         show(glob_err_tab)
-    if not METHOD.endswith("_global"):
+    if METHOD in ("langmuir", "dsl"):
         print("Note: one isotherm only determines b_i(T), i.e. ΔG_i = ΔH_i − T·ΔS_i;\n"
               "      ΔH_i and ΔS_i separately need the global fit or the van 't Hoff plot (section 10).\n")
 if len(check):
@@ -1184,7 +1317,9 @@ if COMPARE_METHODS:
                 ("gab", "gab", False, "s-"),
                 ("langmuir", "langmuir", False, "x:"), ("langmuir (nsat fixed)", "langmuir", True, "1:"),
                 ("langmuir_global", "langmuir_global", False, "+:"),
+                ("langmuir_shared_nsat", "langmuir_shared_nsat", False, "*:"),
                 ("dsl", "dsl", False, "D-"), ("dsl (nsat fixed)", "dsl", True, "d-"),
+                ("dsl_shared_nsat", "dsl_shared_nsat", False, "P-."),
                 ("dsl_global", "dsl_global", False, "v-")]
     chosen = METHOD + (" (nsat fixed)" if METHOD in ("langmuir", "dsl") and FIX_NSAT_FROM_GLOBAL_FIT else "")
     for name, m, fixed, style in variants:
@@ -1223,13 +1358,15 @@ if COMPARE_METHODS:
 
 # ==============================================================================
 # 10. LANGMUIR / DUAL-SITE LANGMUIR PARAMETERS FOR THE SUPPORTING INFORMATION
-#   A. DSL global fit           : nsat_i, ΔS_i, ΔH_i common to all temperatures (6 parameters)
-#   B. DSL, nsat fixed from A   : b_i fitted at each T; ΔH_i, ΔS_i from the van 't Hoff line
-#   C. single-site, global fit  : as A
-#   D. single-site, nsat fixed  : as B
-# Errors of B and D come from the van 't Hoff regression only (nsat taken as exact): smaller than A, C.
-# Figure 7: points = b from the single isotherms (nsat fixed), solid line = van 't Hoff,
-#           dashed line = global fit. If the points lie on the line, the model is consistent across T.
+#   A. DSL global fit             : nsat_i, ΔS_i, ΔH_i common to all temperatures (6 parameters)
+#   B. DSL, nsat fixed from A     : b_i fitted at each T; ΔH_i, ΔS_i from the van 't Hoff line
+#   C. DSL, shared nsat           : one simultaneous fit, nsat_i common, b_i free at each T;
+#                                   ΔH_i, ΔS_i from the van 't Hoff line
+#   D, E, F. single-site Langmuir : as A, B, C
+# Errors of ΔH, ΔS in B, C, E, F come from the van 't Hoff regression only (nsat taken as exact).
+# Figure 7: circles = b with nsat fixed from the global fit (B, E), squares = b from the shared-nsat
+#           fit (C, F), solid/dash-dot lines = their van 't Hoff lines, dashed line = global fit (A, D).
+#           If the points lie on the lines, the model is consistent across temperatures.
 # ==============================================================================
 
 SI_blocks, vh_points = [], []
@@ -1237,8 +1374,12 @@ if LANGMUIR_SI_PARAMETERS:
     definitions = [
         ("A. Dual-site Langmuir, global fit (nsat, ΔS, ΔH common to all temperatures)", 2, "global"),
         ("B. Dual-site Langmuir, nsat fixed from fit A, b fitted at each T, ΔH and ΔS from van 't Hoff", 2, "vant_hoff"),
-        ("C. Single-site Langmuir, global fit (nsat, ΔS, ΔH common to all temperatures)", 1, "global"),
-        ("D. Single-site Langmuir, nsat fixed from fit C, b fitted at each T, ΔH and ΔS from van 't Hoff", 1, "vant_hoff")]
+        ("C. Dual-site Langmuir, nsat shared in a simultaneous fit, b free at each T, ΔH and ΔS from van 't Hoff",
+         2, "shared"),
+        ("D. Single-site Langmuir, global fit (nsat, ΔS, ΔH common to all temperatures)", 1, "global"),
+        ("E. Single-site Langmuir, nsat fixed from fit D, b fitted at each T, ΔH and ΔS from van 't Hoff", 1, "vant_hoff"),
+        ("F. Single-site Langmuir, nsat shared in a simultaneous fit, b free at each T, ΔH and ΔS from van 't Hoff",
+         1, "shared")]
     done = {}
     for title, k, kind in definitions:
         try:
@@ -1257,7 +1398,7 @@ if LANGMUIR_SI_PARAMETERS:
     print("Convention: b_i = exp(ΔS_i/R)·exp(−ΔH_i/(R·T))/p0, p0 = 1 bar; site 1 = higher affinity.\n"
           "−ΔG_i = R·T·ln(b_i·p0) is the only quantity a single isotherm determines.\n")
 
-    fig, axs = plt.subplots(1, 2, figsize=(11, 4.2))
+    fig, axs = plt.subplots(1, 2, figsize=(11, 7.5))
     xx = np.linspace(1/max(TEMPS), 1/min(TEMPS), 50)
     for ax, k, name in ((axs[0], 2, "Dual-site Langmuir"), (axs[1], 1, "Single-site Langmuir")):
         if (k, "vant_hoff") not in done or (k, "global") not in done:
@@ -1266,16 +1407,22 @@ if LANGMUIR_SI_PARAMETERS:
         bs_T, _ = done[(k, "vant_hoff")]
         _, g = done[(k, "global")]
         vh = vant_hoff(TEMPS, bs_T)
+        vh_sh = vant_hoff(TEMPS, done[(k, "shared")][0]) if (k, "shared") in done else None
         for i in range(k):
             c = f"C{i}"
             s = g["sites"][i]
-            ax.plot(vh[i]["x"]*1000, vh[i]["y"], "o", color=c, label=f"site {i+1}: b from single T (nsat fixed)")
+            ax.plot(vh[i]["x"]*1000, vh[i]["y"], "o", color=c, label=f"site {i+1}: b, nsat fixed from global fit")
             ax.plot(xx*1000, vh[i]["intercept"] + vh[i]["slope"]*xx, "-", color=c, lw=1,
                     label=f"   van 't Hoff: −ΔH = {-vh[i]['H']/1000:.1f} kJ/mol, −ΔS = {-vh[i]['S']:.0f} J/mol·K")
+            if vh_sh is not None:
+                ax.plot(vh_sh[i]["x"]*1000, vh_sh[i]["y"], "s", mfc="none", color=c, ms=8,
+                        label=f"site {i+1}: b, shared-nsat fit")
+                ax.plot(xx*1000, vh_sh[i]["intercept"] + vh_sh[i]["slope"]*xx, "-.", color=c, lw=1,
+                        label=f"   van 't Hoff: −ΔH = {-vh_sh[i]['H']/1000:.1f} kJ/mol, −ΔS = {-vh_sh[i]['S']:.0f} J/mol·K")
             ax.plot(xx*1000, s["S"]/R - s["H"]*xx/R, "--", color=c, lw=1,
-                    label=f"   global fit: −ΔH = {-s['H']/1000:.1f} kJ/mol, −ΔS = {-s['S']:.0f} J/mol·K")
+                    label=f"site {i+1}, global fit: −ΔH = {-s['H']/1000:.1f} kJ/mol, −ΔS = {-s['S']:.0f} J/mol·K")
         ax.set(xlabel="1000/T (1/K)", ylabel="ln(b·p$_0$)   (p$_0$ = 1 bar)", title=name)
-        ax.legend(fontsize=7, loc="lower right"); ax.grid(alpha=.3)
+        ax.legend(fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.13)); ax.grid(alpha=.3)
     plt.tight_layout(); end_figure(7)
 
 
@@ -1305,7 +1452,7 @@ if SAVE_EXCEL:
         if lang_tab is not None:
             lang_tab.to_excel(w, sheet_name="langmuir_table")
         if glob_err_tab is not None:
-            glob_err_tab.to_excel(w, sheet_name="global_fit_errors")
+            glob_err_tab.to_excel(w, sheet_name="langmuir_fit_errors")
         P.to_excel(w, sheet_name="isosteres")
         cc.to_excel(w, sheet_name="clausius_clapeyron")
         results.to_excel(w, sheet_name="results")
@@ -1319,7 +1466,7 @@ if SAVE_EXCEL:
                 tab.to_excel(w, sheet_name="SI_langmuir_parameters", startrow=row + 1)
                 row += len(tab) + 4
             pd.DataFrame([["Convention: b_i = exp(ΔS_i/R)·exp(−ΔH_i/(R·T))/p0, p0 = 1 bar; site 1 = higher "
-                           "affinity. Errors of B and D from the van 't Hoff regression only (nsat taken as exact)."]]
+                           "affinity. Errors of ΔH, ΔS in B, C, E, F from the van 't Hoff regression only (nsat taken as exact)."]]
                          ).to_excel(w, sheet_name="SI_langmuir_parameters", startrow=row, header=False, index=False)
             pd.DataFrame(vh_points).to_excel(w, sheet_name="vant_Hoff_points", index=False)
         for ws in w.book.worksheets:                     # wider first column

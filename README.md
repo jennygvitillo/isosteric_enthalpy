@@ -20,13 +20,14 @@ figure or a table, so it can be checked, and everything is saved in one Excel fi
 - Reads the isotherms from an Excel (`.xlsx`) or text (`.csv`) file. Isotherms can have different numbers of
   points and different pressure ranges, and there can be any number of them (at least two).
 - You choose the units of pressure, loading and temperature.
-- Seven ways to obtain the pressure at constant loading on each isotherm: PCHIP interpolation, linear
-  interpolation, GAB (water only), single-site Langmuir, dual-site Langmuir (DSL), and global Langmuir and DSL
-  fitted to all isotherms at once.
+- Nine ways to obtain the pressure at constant loading on each isotherm: PCHIP interpolation, linear
+  interpolation, GAB (water only), single-site Langmuir, dual-site Langmuir (DSL), Langmuir and DSL with saturation
+  capacities shared by all isotherms, and global Langmuir and DSL with temperature-dependent affinity, fitted to all
+  isotherms at once.
 - Checks at every step: raw data, quality of each interpolation or fit (residuals or leave-one-out test), loading
   range actually used, interpolated isosteres, Clausius–Clapeyron lines with R², final result with standard errors.
 - Comparison of all methods in one figure (useful for the Supporting Information).
-- Langmuir and dual-site Langmuir parameters (n<sub>sat</sub>, b, −ΔG, −ΔS, −ΔH of each site) in four variants, in
+- Langmuir and dual-site Langmuir parameters (n<sub>sat</sub>, b, −ΔG, −ΔS, −ΔH of each site) in six variants, in
   a table ready for the Supporting Information, and a van 't Hoff plot.
 - Comparison with the enthalpy of vaporization of water (temperature dependent), a reference phase-change enthalpy
   of other common gases (CO2, N2, O2, Ar, CH4, H2), or your own value.
@@ -200,7 +201,7 @@ those listed, to also give saturation capacities in mmol/g.
 | `T_REFERENCE_H2O` | water only: temperature of the enthalpy of vaporization (`None` = mean temperature) |
 | `COMPARE_METHODS` | `True` = −ΔH<sub>st</sub> also calculated with all the other methods (figure 6) |
 | `R2_MIN_FOR_COMPARISON_PLOT` | models whose fit to the isotherms is worse than this are not drawn in figure 6 (they stay in the table) |
-| `LANGMUIR_SI_PARAMETERS` | `True` = always calculate the four sets of Langmuir/DSL parameters |
+| `LANGMUIR_SI_PARAMETERS` | `True` = always calculate the six sets of Langmuir/DSL parameters |
 | `SAVE_EXCEL` | `True` = save all the steps in an Excel file |
 | `SHOW_PLOTS` | `True` = open each figure; `False` = only save the PNG files |
 
@@ -215,11 +216,15 @@ All methods work on ln p as a function of loading *n*, isotherm by isotherm.
 | `"gab"` | Guggenheim–Anderson–de Boer model, **water only**: n = n<sub>m</sub>·C·K·a<sub>w</sub> / [(1 − K·a<sub>w</sub>)(1 − K·a<sub>w</sub> + C·K·a<sub>w</sub>)], a<sub>w</sub> = p/p<sub>sat</sub>(T) (Buck equation). For type II/III water isotherms. |
 | `"langmuir"` | single-site Langmuir fitted to each isotherm: n = n<sub>sat</sub>·b·p/(1 + b·p) |
 | `"dsl"` | dual-site Langmuir fitted to each isotherm: n = n<sub>sat,1</sub>·b<sub>1</sub>·p/(1 + b<sub>1</sub>·p) + n<sub>sat,2</sub>·b<sub>2</sub>·p/(1 + b<sub>2</sub>·p) |
-| `"langmuir_global"`, `"dsl_global"` | the same models fitted to **all** isotherms at once: n<sub>sat,i</sub> common to all temperatures and b<sub>i</sub>(T) = exp(ΔS<sub>i</sub>/R)·exp(−ΔH<sub>i</sub>/RT)/p<sub>0</sub>, p<sub>0</sub> = 1 bar |
+| `"langmuir_shared_nsat"`, `"dsl_shared_nsat"` | the same models fitted to **all** isotherms at once (one simultaneous fit): n<sub>sat,i</sub> common to all temperatures, b<sub>i</sub> free at each temperature. No assumption on how b depends on T, so the van 't Hoff plot of the b (figure 7) is an independent check |
+| `"langmuir_global"`, `"dsl_global"` | the same models fitted to **all** isotherms at once: n<sub>sat,i</sub> common to all temperatures and b<sub>i</sub>(T) = exp(ΔS<sub>i</sub>/R)·exp(−ΔH<sub>i</sub>/RT)/p<sub>0</sub>, p<sub>0</sub> = 1 bar (3 or 6 parameters in all) |
 
 - Langmuir-type models describe type I isotherms (zeolites, MOFs, activated carbons, ...). They cannot describe the
   upturn of type II/III isotherms at high relative pressure: if R² of the fit is low, use `pchip` (or `gab` for
   water). In the Langmuir models site 1 is the site with the larger b (higher affinity).
+- From the least to the most constrained: `"dsl"` (everything free for each isotherm), `"dsl"` with
+  `FIX_NSAT_FROM_GLOBAL_FIT = True` (n<sub>sat</sub> from the global fit, then fixed), `"dsl_shared_nsat"`,
+  `"dsl_global"`. The same holds for the single-site Langmuir.
 - Quality check: with `pchip` and `linear`, a leave-one-out test (each internal point is removed and predicted from
   the others; large errors = points too sparse or an outlier). With the models, the residual of the fit.
 - Always look at the method comparison (figure 6): where the curves coincide, the result does not depend on the
@@ -256,12 +261,12 @@ Everything is saved in the folder of the input file.
 | `fit_check` | for each point: measured p, p from the model, error in % (leave-one-out for pchip/linear, fit residual for the models) |
 | `fit_parameters` | fitted parameters of each isotherm with standard errors, R², RMSE (fitted methods only) |
 | `langmuir_table` | Langmuir/DSL parameters of the chosen `METHOD`, one column per temperature |
-| `global_fit_errors` | global Langmuir/DSL fit: −ΔH, −ΔS, n<sub>sat</sub> with standard errors |
+| `langmuir_fit_errors` | Langmuir/DSL fits on all isotherms: n<sub>sat</sub>, −ΔH, −ΔS with standard errors (global fit; or shared-n<sub>sat</sub> fit with −ΔH, −ΔS from van 't Hoff) |
 | `isosteres` | pressure read on each isotherm at each loading (the table usually made by hand) |
 | `clausius_clapeyron` | for each loading: slope, intercept and R² of ln p vs 1/T, −ΔH<sub>st</sub> and its standard error |
 | `results` | −ΔH<sub>st</sub> vs loading with standard error, also in kJ/kg and minus the reference enthalpy |
 | `method_comparison` | −ΔH<sub>st</sub> vs loading with every method |
-| `SI_langmuir_parameters` | four sets of Langmuir/DSL parameters (below) |
+| `SI_langmuir_parameters` | six sets of Langmuir/DSL parameters (below) |
 | `vant_Hoff_points` | ln(b·p<sub>0</sub>) vs 1000/T for each site, to redraw the van 't Hoff plot |
 
 **`<input name>_figures/`**: `1_raw_data`, `2_fit_check`, `3_loading_range`, `4_isosteres`,
@@ -277,14 +282,16 @@ is indicative only.
 |---|---|
 | A | DSL, global fit: n<sub>sat,i</sub>, ΔS<sub>i</sub>, ΔH<sub>i</sub> common to all temperatures (6 parameters) |
 | B | DSL, n<sub>sat,i</sub> fixed from A; b<sub>i</sub> fitted at each temperature; ΔH<sub>i</sub> and ΔS<sub>i</sub> from the van 't Hoff line ln(b<sub>i</sub>·p<sub>0</sub>) = ΔS<sub>i</sub>/R − ΔH<sub>i</sub>/(RT) |
-| C | single-site Langmuir, global fit (as A) |
-| D | single-site Langmuir, n<sub>sat</sub> fixed from C; van 't Hoff (as B) |
+| C | DSL, n<sub>sat,i</sub> shared by all isotherms in one simultaneous fit, b<sub>i</sub> free at each temperature; ΔH<sub>i</sub> and ΔS<sub>i</sub> from the van 't Hoff line (as B) |
+| D, E, F | single-site Langmuir, as A, B, C |
 
 For every temperature b<sub>i</sub> (1/bar) and −ΔG<sub>i</sub> = RT·ln(b<sub>i</sub>·p<sub>0</sub>) are also given.
 A single isotherm only determines b<sub>i</sub>, i.e. ΔG<sub>i</sub> = ΔH<sub>i</sub> − T·ΔS<sub>i</sub>; ΔH<sub>i</sub>
-and ΔS<sub>i</sub> separately need two or more temperatures. The standard errors of B and D come from the van 't Hoff
-regression only and do not include the uncertainty of the fixed n<sub>sat</sub>: they are smaller than those of A and
-C, which are more realistic.
+and ΔS<sub>i</sub> separately need two or more temperatures. The standard errors of ΔH<sub>i</sub> and ΔS<sub>i</sub> in B, C, E
+and F come from the van 't Hoff regression only and do not include the uncertainty of n<sub>sat</sub>: they are smaller
+than those of A and D, which are more realistic. Figure 7 shows the b of B/E (circles) and C/F (squares) with their
+van 't Hoff lines, and the global fit A/D (dashed): if the points lie on the lines, the model is consistent across
+temperatures.
 
 ## Limits of the method
 
@@ -306,7 +313,14 @@ C, which are more realistic.
 | `WARNING: some points have p > p_sat of water` | check `PRESSURE_UNIT` or the temperatures |
 | `WARNING: at some loadings p does not increase with T` | isotherms crossing or an outlier: look at figures 1 and 2, use `EXCLUDE` or restrict `LOADING_MIN` / `LOADING_MAX` |
 | a model gives a constant or strange −ΔH<sub>st</sub> | check R² of its fit to the isotherms (legend of figure 6) |
-| it seems stuck after `(global ... fit in progress...)` | the global fit can take up to about one minute on data it does not describe well: wait |
+| it seems stuck after `(... fit in progress...)` | the Langmuir/DSL fits on all isotherms can take one or two minutes on data they do not describe well: wait |
+
+## Version history
+
+| Version | Changes |
+|---|---|
+| 1.0.0 | first public release |
+| 1.1.0 | added `"langmuir_shared_nsat"` and `"dsl_shared_nsat"` (saturation capacities shared by all isotherms in one simultaneous fit, b free at each temperature); SI parameter sets C and F; Excel sheet `global_fit_errors` renamed `langmuir_fit_errors` |
 
 ## Author
 
@@ -318,4 +332,4 @@ MIT
 
 ## Citation
 
-Jenny G. Vitillo, isosteric_enthalpy, https://github.com/jennygvitillo/isosteric_enthalpy, DOI: https://doi.org/10.5281/zenodo.25460485 (2026).
+J.G. Vitillo, isosteric_enthalpy, https://github.com/jennygvitillo/isosteric_enthalpy (2026).
