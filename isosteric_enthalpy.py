@@ -420,7 +420,7 @@ CUSTOM_ADSORBATE = dict(   # used only if ADSORBATE = "custom"
 # How p at constant loading is obtained on each isotherm (see "Methods" at the top):
 #   "pchip", "linear", "gab" (water only), "langmuir", "dsl",
 #   "langmuir_shared_nsat", "dsl_shared_nsat", "langmuir_global", "dsl_global"
-METHOD = "pchip"
+METHOD = "dsl_global"
 FIX_NSAT_FROM_GLOBAL_FIT = False   # only for "langmuir" and "dsl"
 
 # Loadings where −ΔH_st is calculated (same unit as the data)
