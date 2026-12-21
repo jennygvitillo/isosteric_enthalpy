@@ -288,8 +288,9 @@ is indicative only.
 For every temperature b<sub>i</sub> (1/bar) and −ΔG<sub>i</sub> = RT·ln(b<sub>i</sub>·p<sub>0</sub>) are also given.
 A single isotherm only determines b<sub>i</sub>, i.e. ΔG<sub>i</sub> = ΔH<sub>i</sub> − T·ΔS<sub>i</sub>; ΔH<sub>i</sub>
 and ΔS<sub>i</sub> separately need two or more temperatures. The standard errors of ΔH<sub>i</sub> and ΔS<sub>i</sub> in B, C, E
-and F come from the van 't Hoff regression only and do not include the uncertainty of n<sub>sat</sub>: they are smaller
-than those of A and D, which are more realistic. Figure 7 shows the b of B/E (circles) and C/F (squares) with their
+and F come from the van 't Hoff regression only and do not include the uncertainty of n<sub>sat</sub>; those of A and D
+come from the global fit and include the correlation between all parameters. The two kinds of error are therefore
+not directly comparable, and either can be the larger one. Figure 7 shows the b of B/E (circles) and C/F (squares) with their
 van 't Hoff lines, and the global fit A/D (dashed): if the points lie on the lines, the model is consistent across
 temperatures.
 
@@ -321,6 +322,7 @@ temperatures.
 |---|---|
 | 1.0.0 | first public release |
 | 1.1.0 | added `"langmuir_shared_nsat"` and `"dsl_shared_nsat"` (saturation capacities shared by all isotherms in one simultaneous fit, b free at each temperature); SI parameter sets C and F; Excel sheet `global_fit_errors` renamed `langmuir_fit_errors` |
+| 1.1.1 | documentation only: corrected the statement on the standard errors of the Langmuir/DSL parameters (van 't Hoff errors of B, C, E, F are not necessarily smaller than those of A, D) |
 
 ## Author
 
@@ -332,4 +334,4 @@ MIT
 
 ## Citation
 
-Jenny G. Vitillo, isosteric_enthalpy, https://github.com/jennygvitillo/isosteric_enthalpy, DOI: https://doi.org/10.5281/zenodo.25460485 (2026).
+J.G. Vitillo, isosteric_enthalpy, https://github.com/jennygvitillo/isosteric_enthalpy (2026).

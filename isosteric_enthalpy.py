@@ -337,8 +337,10 @@ Langmuir/DSL parameters for the Supporting Information (sheet SI_langmuir_parame
   For every temperature also b_i (1/bar) and −ΔG_i = R·T·ln(b_i·p0) are given.
   Notes: a single isotherm only determines b_i, i.e. ΔG_i = ΔH_i − T·ΔS_i; ΔH_i and ΔS_i
   separately need two or more temperatures (A–F). The standard errors of ΔH_i and ΔS_i in B, C,
-  E and F come from the van 't Hoff regression only and do NOT include the uncertainty of nsat:
-  they are smaller than those of A and D, which are more realistic.
+  E and F come from the van 't Hoff regression only and do NOT include the uncertainty of nsat.
+  In A and D the errors come from the global fit and include the correlation between all
+  parameters. The two kinds of error are therefore not directly comparable, and either can be
+  the larger one.
   Figure 7 shows the b of B/E (circles) and C/F (squares) with their van 't Hoff lines, and the
   global fit A/D (dashed): if the points lie on the lines, the model is consistent across T.
 
@@ -374,6 +376,8 @@ Version history:
 1.1.0  added "langmuir_shared_nsat" and "dsl_shared_nsat" (saturation capacities shared by all
        isotherms in one simultaneous fit, b free at each temperature); SI parameter sets C and F;
        Excel sheet "global_fit_errors" renamed "langmuir_fit_errors"
+1.1.1  documentation only: corrected the statement on the standard errors of the Langmuir/DSL
+       parameters (van 't Hoff errors of B, C, E, F are not necessarily smaller than those of A, D)
 
 
 Author:
